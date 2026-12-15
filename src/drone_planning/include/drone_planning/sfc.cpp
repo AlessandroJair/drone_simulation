@@ -15,6 +15,19 @@ namespace sfc{
         Eigen::Matrix3d Einv() const{ return R * axes.cwiseInverse().asDiagonal() * R.transpose(); }
     };
 
+    struct Halfspace{
+        Vec3 n;
+        double b;
+        bool fixed;
+    };
+    struct Polyhedron{
+        std::vector<Halfspace> halfspaces;
+        bool inside_halfspace (const Vec3& p, double eps = 1e-6)const{
+            for (const auto& s : halfspaces) if (s.n.dot(p) > s.b + eps) return false;
+            return true;
+        }
+    };
+
     inline Eigen::Matrix3d frameFromDir(const Vec3& dir) {
         const Vec3 x = dir.normalized();
         const Vec3 tmp = std::abs(x.z()) > 0.9 ? Vec3::UnitZ() : Vec3::UnitX();
@@ -72,5 +85,6 @@ namespace sfc{
             if (den > 1e-9) e.axes(2) = std::max(std::abs(pl.z()) / std::sqrt(den), 1e-3);
             in.erase(std::remove(in.begin(), in.end(), p), in.end());
         }
-        reurn e;
+        return e;
     }
+}
