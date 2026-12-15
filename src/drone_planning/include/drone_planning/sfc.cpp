@@ -87,4 +87,25 @@ namespace sfc{
         }
         return e;
     }
+
+    inline Polyhedron findPolyhedron(const Ellipsoid& e, Vec3s obs, const std::vector<Halfspace>& bounds)
+    {
+        Polyhedron poly;
+        poly.halfspaces = bounds; //Copy map limits
+
+        const Eigen::Matrix3d  Ei = e.Einv();
+        const Eigen::Matrix3d  Ei2 = Ei * Ei.transpose();
+        while(!obs.empty()){
+            auto min_dist_point = *std::min_element(obs.begin(), obs.end(), [&](const Vec3& A, const Vec3& B) {
+                return (Ei * (A - e.d)).squaredNorm() < (Ei * (B - e.d)).squaredNorm();
+            });
+            const Vec3 pc = min_dist_point;
+            const Vec3 n = (Ei2 * (pc - e.d)).normalized(); //aⱼ = 2E⁻¹E⁻ᵀ(pc − d). For normalization 2 doesn't matter
+            const double b = n.dot(pc); // bⱼ = aⱼᵀ pc
+            poly.halfspaces.push_back({n, b, false});
+            obs.erase(std::remove_if(obs.begin(), obs.end(),
+                [&](const Vec3& p) { return n.dot(p) >= b - 1e-9; }), obs.end());
+        };
+
+    }
 }
