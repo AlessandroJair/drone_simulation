@@ -108,4 +108,12 @@ namespace sfc{
         };
 
     }
+
+    inline void shrink(Polyhedron& p, const Vec3& p1, const Vec3&p2, double rr){
+        for(auto& s:p.halfspaces){
+            if(s.fixed) continue; //Avoid to modify borders
+            const double need = std::max(s.n.dot(p1), s.n.dot(p2)) + 1e-3;
+            s.b = std::max(s.b - rr, need);
+        }
+    }
 }
